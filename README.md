@@ -65,18 +65,18 @@ type(rs.encode(GF.Random(223))) is GF                # True
 ## Speed
 
 Microseconds per codeword on one thread, and how many times faster that is than galois 0.4.12
-(2-core 2.1 GHz Xeon VM, batches of 20,000 words; timings vary by 10 to 20% between runs).
-`python benchmarks/bench_fastrs.py` benchmarks RS(255,223), (255,239), (127,111) and (63,47), all with the default c = 1, on your machine. (The two c=0 columns of the table above were measured earlier, before the benchmark dropped its `c` option.)
+(32-thread AMD Ryzen AI MAX+ 395, batches of 20,000 words; timings vary by 10 to 20% between runs).
+`python benchmarks/bench_fastrs.py` benchmarks RS(255,223), (255,239), (127,111) and (63,47), all with the default c = 1, on your machine.
 
-| | RS(255,223), c=1 | RS(255,239), c=0 | RS(127,111), c=1 | RS(63,47), c=0 |
+| | RS(255,223) | RS(255,239) | RS(127,111) | RS(63,47) |
 |---|--:|--:|--:|--:|
-| encode | 0.42 (32x) | 0.31 (21x) | 0.15 (21x) | 0.08 (19x) |
-| detect | 0.32 (32x) | 0.27 (24x) | 0.16 (24x) | 0.09 (21x) |
-| decode, no errors | 0.44 (75x) | 0.33 (68x) | 0.19 (63x) | 0.12 (80x) |
-| decode, 1 error | 0.86 (1700x) | 0.66 (2100x) | 0.41 (1300x) | 0.40 (910x) |
-| decode, t errors | 1.93 (910x) | 1.17 (1300x) | 0.81 (1000x) | 0.55 (810x) |
-| decode, erasures + errors | 2.60 (600x) | 1.56 (810x) | 1.12 (730x) | 0.91 (570x) |
-| decode, random words | 1.27 (910x) | 0.83 (1500x) | 0.75 (840x) | 0.61 (610x) |
+| encode | 0.24 (30x) | 0.17 (23x) | 0.10 (20x) | 0.06 (14x) |
+| detect | 0.22 (34x) | 0.17 (50x) | 0.09 (24x) | 0.06 (20x) |
+| decode, no errors | 0.24 (71x) | 0.18 (93x) | 0.10 (154x) | 0.07 (229x) |
+| decode, 1 error | 0.60 (6251x) | 0.46 (8037x) | 0.35 (5324x) | 0.32 (2850x) |
+| decode, t errors | 2.47 (1678x) | 0.92 (4283x) | 0.76 (2679x) | 0.73 (1551x) |
+| decode, erasures + errors | 2.04 (2184x) | 0.90 (4478x) | 0.72 (2975x) | 0.67 (1851x) |
+| decode, random words | 1.50 (2475x) | 0.64 (5676x) | 0.49 (3617x) | 0.44 (2083x) |
 
 ### Against reedsolo (GF(2^8))
 
@@ -87,25 +87,26 @@ so the benchmark loops over the batch in Python. The codec is built as
 `fastrs.ReedSolomon(n, k)`: fastrs and galois both default to c = 1, while reedsolo defaults to
 `fcr=0`, so `fcr=1` is set explicitly. The benchmark checks that encoding, `check` (reedsolo's
 equivalent of `detect`) and decoding, with and without erasures, give the same results before it
-times anything. Microseconds per codeword on one thread (1 core of a 2.3 GHz Xeon VM, batches of
+times anything. Microseconds per codeword on one thread (32-thread AMD Ryzen AI MAX+ 395, batches of
 20,000 words for fastrs, 200 to 2000 for reedsolo), and the ratio:
 
 | | RS(255,223) | RS(255,239) |
 |---|--:|--:|
 | | fastrs / reedsolo | fastrs / reedsolo |
-| encode | 0.46 / 613 (1300x) | 0.34 / 323 (960x) |
-| detect | 0.45 / 819 (1800x) | 0.31 / 429 (1400x) |
-| decode, no errors | 0.47 / 849 (1800x) | 0.37 / 408 (1100x) |
-| decode, 1 error | 0.95 / 1830 (1900x) | 0.78 / 925 (1200x) |
-| decode, t errors | 2.06 / 2703 (1300x) | 1.33 / 1225 (920x) |
-| decode, erasures + errors | 2.58 / 2507 (970x) | 1.50 / 1158 (770x) |
-| decode, random words | 1.84 / 1466 (800x) | 1.17 / 721 (620x) |
+| encode | 0.24 / 422 (1790x) | 0.17 / 231 (1371x) |
+| detect | 0.22 / 622 (2774x) | 0.17 / 306 (1858x) |
+| decode, no errors | 0.24 / 612 (2562x) | 0.18 / 302 (1729x) |
+| decode, 1 error | 0.60 / 1303 (2189x) | 0.46 / 680 (1489x) |
+| decode, t errors | 2.47 / 1851 (748x) | 0.92 / 888 (961x) |
+| decode, erasures + errors | 2.04 / 1783 (873x) | 0.90 / 841 (934x) |
+| decode, random words | 1.50 / 1052 (701x) | 0.64 / 520 (811x) |
 
 reedsolo raises `ReedSolomonError` for a word it cannot correct (that cost is inside the
 "random words" row), and for random words the two decoders may miscorrect differently, so that
 row is timed but not compared. `python benchmarks/bench_fastrs.py --no-galois` shows only fastrs
-and reedsolo; `--no-reedsolo` leaves reedsolo out. The machine was slower in this run than in
-the galois table above, so compare the ratios rather than the absolute times.
+and reedsolo; `--no-reedsolo` leaves reedsolo out. fastrs is timed on the full 20,000-word batch
+while reedsolo is timed on fewer words (200 to 2,000), so compare the ratios rather than the
+absolute times.
 
 A call with a single codeword costs about 3 µs to encode and 5 to 6 µs to decode; galois takes
 70 to 1100 µs.
@@ -114,8 +115,7 @@ A call with a single codeword costs about 3 µs to encode and 5 to 6 µs to deco
   The result is cached on disk, so later runs start in well under a second.
   `fastrs.precompile()` does all of it up front.
 - Large batches (from about 260,000 symbols, that is 1000 codewords of length 255) are spread
-  over all cores; the kernels release the GIL. On the two cores above that is 1.5 to 2 times
-  faster again. `fastrs.set_num_threads(n)` sets the thread count,
+  over all cores; the kernels release the GIL, so on a multi-core machine that is several times faster again (see the `fastrs xN` column of the benchmark). `fastrs.set_num_threads(n)` sets the thread count,
   `ReedSolomon(..., parallel=False)` turns threading off for one code, `parallel=True` forces it.
 - A code object takes 1 to 6 ms to build and holds 80 to 600 KB of tables.
 
