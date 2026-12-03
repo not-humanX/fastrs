@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastrs"
+dynamic = ["version"]
+description = "Fast Reed-Solomon codec (Python + Numba) with the interface and output of galois.ReedSolomon"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0",
+    "numba>=0.60",
+]
+keywords = ["reed-solomon", "error-correction", "ecc", "galois-field", "numba"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "Topic :: System :: Archiving",
+]
+
+[project.optional-dependencies]
+# galois is the reference implementation; the tests compare against it.
+test = ["pytest", "galois==0.4.12"]
+# the benchmark compares against galois and reedsolo.
+bench = ["galois==0.4.12", "reedsolo==1.7.0"]
+
+[tool.setuptools.dynamic]
+version = { attr = "fastrs.__version__" }
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["fastrs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
